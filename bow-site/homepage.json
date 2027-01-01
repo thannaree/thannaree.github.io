@@ -1,0 +1,10 @@
+{
+  "portrait": "profile/bow-camera.webp",
+  "featuredCollections": {
+    "macro": "macro/flower-visitor.webp",
+    "animals": "animals/squirrel.webp",
+    "landscape": "landscape/phuket-boats.webp",
+    "fireworks": "fireworks/firework-bloom.webp"
+  },
+  "featuredTravel": "landscape/phuket-boats.webp"
+}

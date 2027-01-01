@@ -1,0 +1,10 @@
+{
+  "featured": "landscape/phuket-boats.webp",
+  "crossListed": [
+    {
+      "photo": "landscape/phitsanulok-sunset.webp",
+      "order": 3,
+      "alt": "Sun setting through trees in Phitsanulok, Thailand."
+    }
+  ]
+}
