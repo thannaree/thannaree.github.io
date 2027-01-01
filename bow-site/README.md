@@ -2,9 +2,63 @@
 
 This folder is a complete, portable source project. **You do not edit the generated HTML to add photos.** The generator turns your source photos, metadata, homepage selection and templates into a static site. The current review site is the baseline; existing optimized gallery photographs and thumbnails were preserved without recompression.
 
+## Cutover from pull request #2 (recommended for Bow's existing repository)
+
+This PR intentionally adds the new project under `bow-site/` alongside the original site. **Merging PR #2 by itself does not activate the redesign.** The old root-level HTML, photographs, other assets and current Pages settings are unchanged. The workflow under `bow-site/.github/workflows/pages.yml` is an inactive template; GitHub only runs workflow files in the repository-root `.github/workflows/` directory.
+
+### A. Review and prepare (no live deployment)
+
+1. Review and merge PR #2 when ready to accept the source into your repository. Retain the original site and photos as a rollback path. Record the current Pages publishing source and branch/folder in Settings → Pages before changing anything.
+2. On a follow-up branch based on your own `master`, edit `bow-site/site.json`: set `"baseUrl": "https://thannaree.github.io"` and keep `"noIndex": true` for initial verification. Never deploy the review URL as the canonical address of the new live site.
+3. Create `.github/workflows/bow-pages.yml` at the **repository root** by copying the portable template `bow-site/.github/workflows/pages.yml`. Keep the source project in `bow-site/`; there is no need to move, overwrite or archive the original `photos/` directory.
+4. In the copied root workflow, add these top-level defaults (alongside `permissions:` and `jobs:`, not inside a step):
+
+   ```yaml
+   defaults:
+     run:
+       working-directory: bow-site
+   ```
+
+   Change the Pages artifact upload step from `path: dist` to `path: bow-site/dist`. This is necessary because an action's `path` is relative to the repository root, whereas the Python commands now run inside `bow-site/`.
+
+5. For the first cutover, make the new root workflow manual-only by replacing its existing `on:` block with:
+
+   ```yaml
+   on:
+     workflow_dispatch:
+   ```
+
+   No publishing job will start automatically when this configuration is merged. Review and merge the follow-up branch. Optionally run the local build/test instructions below from inside `bow-site/` before proceeding. The original site remains available under its existing publishing configuration until the cutover is initiated.
+
+### B. Switch the live site when approved
+
+1. In your original repository (not Michael's fork), open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. Do not create an additional starter workflow; we already supplied one.
+2. In **Settings → Actions → General**, make sure GitHub Actions and the required standard actions are allowed. If an environment protection rule exists for `github-pages`, permit deployment from `master` and approve the deployment when prompted.
+3. Open **Actions → Build and publish Bow's site → Run workflow**, choose `master`, and run it. Wait for both the build and deploy jobs to succeed. The build generates only `bow-site/dist/` and deploys that folder as the website root. Neither the originals nor the archive source are deleted.
+4. Verify `https://thannaree.github.io/` on desktop and mobile: all pages, gallery categories, photo viewer and keyboard controls, dark mode, contact links, social preview and canonical addresses.
+5. When you're comfortable with the new site, restore the automatic trigger in the root workflow:
+
+   ```yaml
+   on:
+     push:
+       branches: [master]
+     workflow_dispatch:
+   ```
+
+   Set `"noIndex": false` in `bow-site/site.json` when you are ready for search engines to index the redesigned site. Commit these changes to `master` and wait for the automated deployment to succeed.
+6. From then on, adding a photo plus its required metadata to `bow-site/photos/<category>/` and committing to `master` automatically validates, builds and publishes the site. Invalid photo metadata stops the build before deployment, leaving the prior successful deployment intact.
+
+### C. Roll back if necessary
+
+- If the redesign is not satisfactory after the switch, first disable the new root workflow (Actions → select the workflow → Disable workflow), then restore the recorded original **Settings → Pages** publishing source, branch and folder. For example, if the original was branch publishing from `master` / root, select that again.
+- Wait for the original site to deploy again. The old HTML and original photo directories have not been replaced, so there is no need to rewrite history or recover the entire photo library.
+- Fix or review the redesign on a branch before repeating the cutover. Do not delete the original source until you explicitly choose to archive it after a verified launch.
+
+Reference: [GitHub's official Pages publishing-source instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
 ## Publish a new photograph
 
-1. Open `photos/` in your GitHub repository.
+1. Open `bow-site/photos/` in your GitHub repository if you installed via PR #2 (or `photos/` for a standalone root installation).
 2. Choose the correct folder: `macro/`, `animals/`, `landscape/`, `fireworks/` or `travel/`. You can also create subfolders within these categories. `profile/` is for portraits used by the homepage and About page, not a gallery.
 3. Upload the photo (JPG/JPEG, PNG or WebP), and create a JSON file alongside it with the same name but the extension `.json`. Example: `my-flower.jpg` and `my-flower.json`.
 
@@ -28,9 +82,9 @@ Edit `homepage.json` to change the portrait, each category cover, or featured tr
 
 `site.json` controls the About portrait, site's public URL and indexing flag. `travel.json` defines the featured travel photo and optional cross-listed photos from other folders, so a landscape photo can appear on the Travel page without uploading a duplicate. New photos in the travel folder appear automatically. Cross-listed items can have an optional context-specific alt description and order.
 
-## Transfer the project to your own GitHub Pages repository
+## Alternative: standalone root installation (not needed for PR #2)
 
-When ready to launch, copy **the contents of this entire folder** into the root of your own repository (`thannaree/thannaree.github.io`) on a new branch first. The hidden `.github/workflows/pages.yml` folder is important: workflow files must be at the root of the GitHub repository, not nested under a site directory. Keep a backup of the original site/photos. The generator only publishes `dist/` and does not delete the old original photos from Git; move or archive old source files as desired, avoiding collisions with the new `photos/` directory. Only the new categorized photo folders should live under this project's `photos/`; keep the old uncategorized originals elsewhere (for example `archive-original-photos/`, or in a separate backup). Do not commit `dist/` or a virtual environment.
+If installing into a new or empty repository instead of using the non-destructive PR #2 layout, copy **the contents of this entire folder** into the root of your own repository (`thannaree/thannaree.github.io`) on a new branch first. The hidden `.github/workflows/pages.yml` folder is important: workflow files must be at the root of the GitHub repository, not nested under a site directory. Keep a backup of the original site/photos. The generator only publishes `dist/` and does not delete the old original photos from Git; move or archive old source files as desired, avoiding collisions with the new `photos/` directory. Only the new categorized photo folders should live under this project's `photos/`; keep the old uncategorized originals elsewhere (for example `archive-original-photos/`, or in a separate backup). Do not commit `dist/` or a virtual environment.
 
 1. Change `site.json` → `baseUrl` to `https://thannaree.github.io`. Leave `noIndex` true for testing; set it false when ready for search engines.
 2. Merge the new site into your intended publishing branch (main or master). If the original repository uses a different branch, edit the workflow's branch trigger accordingly.
@@ -55,7 +109,7 @@ Do this only when approved for launch. This workflow uses a standard hosted Linu
 
 ## Build locally (optional)
 
-Install Python 3.12, then:
+Install Python 3.12. Run the following from the source project directory (`bow-site/` for PR #2), not the repository root:
 
 ```sh
 python -m venv .venv
@@ -72,6 +126,6 @@ Visit http://localhost:8000 in your browser. The generator refuses to overwrite 
 
 ## Review branch versus your own site
 
-In Michael's review repository, a separate root-level workflow runs only on the `thannaree-content-pipeline` branch and produces a downloadable test artifact without deploying or touching his existing site's Pages configuration. That test-only workflow is not part of this portable folder. The production workflow inside this folder is the one to transfer to your own repository. The test workflow also uploads a `bow-transfer-package` artifact containing a standalone `bow-source.zip` archive, including the hidden workflow directory. Extract it and copy the contents of `bow-site/` to your repository root. The original parity check runs while the seed content remains unchanged; actual additions or changes run the lifecycle tests without comparing against the historic fixed gallery.
+In Michael's review repository, a separate root-level workflow runs only on the `thannaree-content-pipeline` branch and produces a downloadable test artifact without deploying or touching his existing site's Pages configuration. That test-only workflow is not part of this portable folder. The production workflow inside this folder is the one to transfer to your own repository. The test workflow also uploads a `bow-transfer-package` artifact containing a standalone `bow-source.zip` archive, including the hidden workflow directory. Extract it and follow the appropriate instructions above: retain `bow-site/` for PR #2, or copy its contents to the repository root for a standalone installation. The original parity check runs while the seed content remains unchanged; actual additions or changes run the lifecycle tests without comparing against the historic fixed gallery.
 
 The first migration intentionally preserves the current design. A byte-identical duplicate sunset image is represented once in the source and reused in the Travel gallery. Changing the public URL or indexing flag is an intentional launch-time change.
